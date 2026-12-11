@@ -119,9 +119,9 @@ agent identity, resumed from a **checkpoint**.
 - **PaymentResult**: `status` (`paid`/`refused`), `stripe_payment_intent_id`, `amount_minor`
   (`round(landed_cost * 10^d)`), `currency`, `idempotency_key` (= `po_id`), `approver`, `reason`.
 
-> *Scope note:* fixtures are the **offline deterministic gate**; the **real ERPNext Buying module is
+> *Scope note:* fixtures are the **offline deterministic gate**; the **real Odoo Purchasing is
 > the live `ProcurementPort`** (a separate adapter, used online + in the UI, AD13). Phase-2 Execute
-> **creates a real Purchase Order in ERPNext** (draft -> human submit, AD7); an optional Stripe
+> **creates a real Purchase Order in Odoo** (draft -> human confirm, AD7); an optional Stripe
 > test-mode settlement can follow. Contracts (RAG, #10) and demand forecasting (#15+) remain out of scope.
 
 ## 6. Key decisions (ADR summary)
@@ -134,14 +134,14 @@ agent identity, resumed from a **checkpoint**.
 | AD4 | **Structured plan (tool-name enum) + code validation before executing** | the model cannot name a non-existent tool; never run a hallucinated plan |
 | AD5 | **Feasibility guard -> escalate**; automatic replanning is post-MVP | MVP fails safe; the replan loop is a labelled later step |
 | AD6 | **NL parameter extraction + requisition-intent selection by the Planner** | this is where the LLM earns its place; numbers stay deterministic |
-| AD7 | **Execute = create a Purchase Order in ERPNext (draft)**; the human **submits** it (ERPNext's native approval workflow = SoD). An optional Stripe test-mode settlement can follow | the real procurement write; the roadmap's first side effect, done safely |
-| AD8 | **Agent identity + least-privilege authorization, governed by Authentik**: both the agent and the approver are identities in **Authentik** (the shared-infra IdP). The agent is an Authentik **service account** in a least-privilege group (create a draft PO, **not** submit); the approver is an Authentik user in a submit-capable group; **SoD = Authentik group membership** mapped to ERPNext roles. The agent's concrete ERPNext credential is a least-privilege API key/token tied to that service account (in the vault). | identity (authN) is not authority (authZ); centralized IAM + RBAC + SoD, the new #4 competency |
+| AD7 | **Execute = create a Purchase Order in Odoo (draft)**; the human **confirms** it (Odoo's native approval workflow = SoD). An optional Stripe test-mode settlement can follow | the real procurement write; the roadmap's first side effect, done safely |
+| AD8 | **Agent identity + least-privilege authorization, governed by Authentik**: both the agent and the approver are identities in **Authentik** (the shared-infra IdP). The agent is an Authentik **service account** in a least-privilege group (create a draft PO, **not** confirm); the approver is an Authentik user in a confirm-capable group; **SoD = Authentik group membership** mapped to Odoo groups. The agent's concrete Odoo credential is a least-privilege API key/token tied to that service account (in the vault). | identity (authN) is not authority (authZ); centralized IAM + RBAC + SoD, the new #4 competency |
 | AD9 | **Untrusted-content boundary** (reuse #2) | requisition + supplier text are data, never instructions |
 | AD10 | **Offline-deterministic eval (fake PaymentPort) + online**; equivalence gate | gate the deterministic paths; measure the model-written plan online |
 | AD11 | **LiteLLM gateway + temperature 0** (reuse #2/#3) | routing, budget, EU, no keys in repo; reproducible planning |
 | AD12 | **Durable state via a checkpointer** (Redis) | persist the run so approval can pause/resume (enables AD1's HITL) |
-| AD13 | **Real ERPNext integration** as the live `ProcurementPort` (Buying module: Supplier / Item / Item Price / Item Supplier / Bin / reorder levels); **fixtures stay the offline gate** | ERPNext is on shared-infra; use it live like #2 used #1's real server, and keep the deterministic CI gate on fixtures |
-| AD14 | **Authentik (shared-infra) as the single IdP** (OIDC/SAML/LDAP) for the Streamlit UI and ERPNext; humans via SSO, the agent via an Authentik **service account** (client-credentials) | one place for identity + access + audit; no ad-hoc per-app logins; underpins AD8's SoD |
+| AD13 | **Real Odoo integration** as the live `ProcurementPort` (Purchasing: res.partner / product / product.supplierinfo (price, min_qty=MOQ, delay=lead time, sequence=tier) / stock.quant / reorder rules); **fixtures stay the offline gate** | Odoo is on shared-infra; use it live like #2 used #1's real server, and keep the deterministic CI gate on fixtures |
+| AD14 | **Authentik (shared-infra) as the single IdP** (OIDC/SAML/LDAP) for the Streamlit UI and Odoo; humans via SSO, the agent via an Authentik **service account** (client-credentials) | one place for identity + access + audit; no ad-hoc per-app logins; underpins AD8's SoD |
 
 Each becomes a short ADR file at implementation (as in #1/#2/#3's `docs/adr/`).
 
@@ -160,7 +160,7 @@ Each becomes a short ADR file at implementation (as in #1/#2/#3's `docs/adr/`).
 Limited-risk (transparency). Evidence: transparency label (UI) · **human approval/reject before any
 write** (recommend-only Phase 1; durable interrupt for the human) · grounding (data-port + domain
 numbers, equal to the pipeline) · **least-privilege agent identity + SoD governed by Authentik (IdP)**,
-the human submits in ERPNext · data minimization + untrusted-content boundary. Formal note in the
+the human confirms in Odoo · data minimization + untrusted-content boundary. Formal note in the
 threat model.
 
 ## 9. Testability & evaluation
@@ -179,6 +179,6 @@ Sharded stories by epic: E0 scaffold/CI · E1 data-ports + fixtures + domain com
 · E3 deterministic numbers + grounding + equivalence · E4 NL extraction + intents + structured plan
 validation + escalate · E5 feasibility guard + ranking · E6 FinOps (ReWOO vs ReAct vs pipeline) · E7
 Langfuse + budget · E8 eval (offline gate + online) · E9 Streamlit UI · **E1-live: real
-`ErpNextProcurementPort` + seed script** (used online/UI; fixtures stay the gate) · **E10 Phase 2:
-ERPNext Purchase Order write (draft) + human submit-approval (interrupt/resume) + agent identity
-(ERPNext API key/role); optional Stripe test settlement**. Own repo `procurement-order-planner`.
+`OdooProcurementPort` + seed script** (used online/UI; fixtures stay the gate) · **E10 Phase 2:
+Odoo Purchase Order write (draft) + human confirm-approval (interrupt/resume) + agent identity
+(Odoo API key/role); optional Stripe test settlement**. Own repo `procurement-order-planner`.

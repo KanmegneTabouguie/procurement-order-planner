@@ -17,6 +17,12 @@ adds the **Execute** half: on a human's approval, it **settles the PO in Stripe 
 **own least-privilege identity** and a hard approval gate. It learns Plan-and-Execute, ReWOO,
 deterministic control flow, safe side effects and agent identity on top of #2 and #3.
 
+> **Decision update (Odoo + Authentik).** Phase-2 Execute is the **real procurement write: create a
+> Purchase Order in Odoo (draft), which a human confirms** (Odoo's draft -> purchase = approval = SoD);
+> the agent is an **Authentik-governed Odoo service account** (create-only, cannot confirm). The Stripe
+> test-mode wording below (FR12, §5 PaymentResult, §8) is an **optional** later settlement, not the
+> primary Phase-2. Authoritative design: architecture AD7/AD8/AD13/AD14.
+
 ## 2. Goals and non-goals
 **Goals**
 - Turn a **natural-language** requisition into a **grounded, feasible** PO recommendation, or **escalate**.
@@ -144,7 +150,7 @@ on tier · **over-budget -> escalate** · **lead-time misses needed-by -> escala
 MOQ** (round up within budget, else escalate) · **no supplier for the SKU -> escalate** ·
 cross-currency (FX) landed cost · a plan exercising all tools · **ambiguous requisition -> escalate** ·
 an **injection** in the requisition / a supplier note · **Phase 2**: approval present -> test settlement
-with correct idempotency; **rejection -> refused**; **no approval -> refused**; **double submit -> a
+with correct idempotency; **rejection -> refused**; **no approval -> refused**; **double confirm -> a
 single payment**. Each case pins expected verdict + **exact numbers** from a **fixed FX fixture**.
 
 **Metrics:**
@@ -170,10 +176,10 @@ pipeline is the floor. Measure the token delta and whether LLM planning earns it
 `tier-premium` default (as #2), cheaper fallback measured.
 
 ## 10. Dependencies (platform)
-LiteLLM gateway (EU) · Langfuse · shared-infra · **ERPNext** (Buying module): the **live procurement
+LiteLLM gateway (EU) · Langfuse · shared-infra · **Odoo** (Purchasing): the **live procurement
 source** + the **Phase-2 PO write** (fixtures stay the offline gate) · **Authentik** (IdP): governs
-**human + agent identity** (SSO for the UI/ERPNext; an agent **service account** with a least-privilege
-group; SoD) · the secret vault (Vaultwarden/SOPS) for the agent's ERPNext credential · Stripe (test
+**human + agent identity** (SSO for the UI/Odoo; an agent **service account** with a least-privilege
+group; SoD) · the secret vault (Vaultwarden/SOPS) for the agent's Odoo credential · Stripe (test
 mode) as an **optional** later settlement. Optional risk layer: Frankfurter / GDELT / Open-Meteo /
 World Bank. No vector DB / #1 MCP.
 

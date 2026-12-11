@@ -22,7 +22,7 @@ Grouped by epic (E0-E10). Each story has acceptance criteria (implied by the AC 
 | E7 | Tracing + budget |
 | E8 | Evaluation (offline gate + online) |
 | E9 | Streamlit UI |
-| E10 | Phase 2: ERPNext PO write + submit-approval + agent identity (Authentik) |
+| E10 | Phase 2: Odoo PO write + confirm-approval + agent identity (Authentik) |
 
 **MVP-core** (deterministic, offline, no LLM / no LangGraph / no keys, CI-green; proves "no infeasible
 / no invented number" on its own): S0.1, S0.2, S2.1 (contracts), S1.1, S1.2, S1.3, S1.4, S3.1, S5.2,
@@ -42,7 +42,7 @@ Build order mirrors #3: MVP-core green first, then MVP-live, then Phase 2.
 - ★ **S1.2** **Data-ports** + adapters: `ProcurementPort` (`get_suppliers`, `get_inventory`) and `FxPort` (`convert`, a **fixed fixture offline**); unit-tested. *Traces:* AD3.
 - ★ **S1.3** **Pure domain computations**: `reorder_quantity`, `landed_cost` (uses FX), `estimate_delivery` (uses `ClockPort`) + the **feasibility + ranking** rules. Pure, unit-tested. *Traces:* AD3.
 - ★ **S1.4** **`DeterministicPlanner`** (no-LLM reference): structured `Requisition` -> `Recommendation`, the equivalence baseline **and** the real MVP-core engine. *Depends on* the domain contracts (S2.1). *Traces:* §9, AD1, AD3.
-- **S1.5** (live, post-MVP) **`ErpNextProcurementPort`** over the real ERPNext Buying module (Supplier / Item / Item Price / Item Supplier / Bin / reorder levels) + a **seed script** (synthetic suppliers/items/prices/stock). Used online + in the UI; **fixtures stay the offline gate**. Humans + the agent authenticate via **Authentik**. *Traces:* AD13, AD14.
+- **S1.5** (live, post-MVP) **`OdooProcurementPort`** over the real Odoo Purchasing (res.partner / product / product.supplierinfo (price, min_qty=MOQ, delay=lead time, sequence=tier) / stock.quant / reorder rules) + a **seed script** (synthetic suppliers/items/prices/stock). Used online + in the UI; **fixtures stay the offline gate**. Humans + the agent authenticate via **Authentik**. *Traces:* AD13, AD14.
 
 ## E2 — plan -> execute -> solve graph
 - ★ **S2.1** Domain contracts: `Requisition` (+ `RequisitionIntent`), `Plan`, `SupplierOffer`, `Recommendation`, `Approval`, `PaymentResult` + the grounding rule (every number has provenance). Pure, unit-tested. *Traces:* §5.
@@ -80,12 +80,12 @@ Build order mirrors #3: MVP-core green first, then MVP-live, then Phase 2.
 ## E9 — Streamlit UI
 - ★ **S9.1** **Streamlit**: NL requisition -> PO recommendation (or escalate), labelled AI-generated. The **approve / reject** controls are shown but their **effect is wired in Phase 2 (E10)**. *Traces:* FR11.
 
-## E10 — Phase 2: ERPNext PO write + submit-approval + agent identity (post-MVP)
-- **S10.1** **Authentik identities**: an **agent service account** (least-privilege group: create a draft PO, **not** submit) + approver users (submit group); map Authentik groups to ERPNext roles. *Traces:* AD8, AD14.
-- **S10.2** **PO store** (`po_id -> recommendation`) + **interrupt / resume**: the graph pauses at `AwaitApproval` (checkpoint) and resumes on the human's submit / reject. *Traces:* AD1, AD12.
-- **S10.3** **Execute = create a Purchase Order in ERPNext (draft)** via the agent's least-privilege API key/token; the human **submits** it (ERPNext approval = SoD); `amount = landed_cost`; attribution logged (agent + submitter + po_id). *Traces:* FR12, FR13, AD7, AD8.
-- **S10.4** (optional) **Stripe test-mode settlement** after submit: a **fake** PaymentPort + a Stripe test adapter; **idempotency = po_id**; **amount cap**; **test-mode enforced**. *Traces:* AD7.
-- **S10.5** **Phase-2 eval gates**: the agent **cannot submit** a PO (SoD); no write without the agent identity; reject -> no PO; double resume -> **a single PO** (idempotency). *Traces:* NFR4.
+## E10 — Phase 2: Odoo PO write + confirm-approval + agent identity (post-MVP)
+- **S10.1** **Authentik identities**: an **agent service account** (least-privilege group: create a draft PO, **not** confirm) + approver users (confirm group); map Authentik groups to Odoo groups. *Traces:* AD8, AD14.
+- **S10.2** **PO store** (`po_id -> recommendation`) + **interrupt / resume**: the graph pauses at `AwaitApproval` (checkpoint) and resumes on the human's confirm / reject. *Traces:* AD1, AD12.
+- **S10.3** **Execute = create a Purchase Order in Odoo (draft)** via the agent's least-privilege API key/token; the human **confirms** it (Odoo approval = SoD); `amount = landed_cost`; attribution logged (agent + submitter + po_id). *Traces:* FR12, FR13, AD7, AD8.
+- **S10.4** (optional) **Stripe test-mode settlement** after confirm: a **fake** PaymentPort + a Stripe test adapter; **idempotency = po_id**; **amount cap**; **test-mode enforced**. *Traces:* AD7.
+- **S10.5** **Phase-2 eval gates**: the agent **cannot confirm** a PO (SoD); no write without the agent identity; reject -> no PO; double resume -> **a single PO** (idempotency). *Traces:* NFR4.
 
 ## Reuse from #2/#3 (copy-now, extract-at-third-consumer)
 LiteLLM adapter pattern, Langfuse no-op tracer, `ClockPort`, the untrusted-content boundary, the

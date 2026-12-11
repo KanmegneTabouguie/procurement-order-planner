@@ -18,6 +18,13 @@ approbation d'un humain, il **règle le PO en Stripe test mode**, sous sa **prop
 privilège** et un gate d'approbation dur. Il apprend Plan-and-Execute, ReWOO, le control-flow
 déterministe, les effets de bord sûrs et l'identité d'agent, au-dessus de #2 et #3.
 
+> **Mise à jour de décision (Odoo + Authentik).** L'Execute de Phase 2 est la **vraie écriture achats :
+> créer un Purchase Order dans Odoo (brouillon), qu'un humain confirme** (brouillon -> purchase d'Odoo =
+> approbation = SoD) ; l'agent est un **service account Odoo gouverné par Authentik** (création seule, ne
+> peut pas confirmer). Les mentions Stripe test mode ci-dessous (FR12, §5 PaymentResult, §8) sont un
+> **règlement optionnel** ultérieur, pas la Phase 2 primaire. Design faisant foi : architecture
+> AD7/AD8/AD13/AD14.
+
 ## 2. Objectifs et non-objectifs
 **Objectifs**
 - Transformer une réquisition **en langage naturel** en recommandation de PO **groundée et faisable**,
@@ -181,10 +188,10 @@ pipeline sans LLM est le plancher. Mesurer le delta de tokens et si le LLM-plann
 ici. `tier-premium` par défaut (comme #2), fallback moins cher mesuré.
 
 ## 10. Dépendances (plateforme)
-Gateway LiteLLM (UE) · Langfuse · shared-infra · **ERPNext** (module Buying) : la **source achats live**
+Gateway LiteLLM (UE) · Langfuse · shared-infra · **Odoo** (Purchasing) : la **source achats live**
 + l'**écriture PO de Phase 2** (les fixtures restent le gate offline) · **Authentik** (IdP) : gouverne
-l'**identité humain + agent** (SSO pour l'UI/ERPNext ; un **service account** agent avec un groupe à
-moindre privilège ; SoD) · coffre à secrets (Vaultwarden/SOPS) pour la clé ERPNext de l'agent · Stripe
+l'**identité humain + agent** (SSO pour l'UI/Odoo ; un **service account** agent avec un groupe à
+moindre privilège ; SoD) · coffre à secrets (Vaultwarden/SOPS) pour la clé Odoo de l'agent · Stripe
 (test mode) en **règlement optionnel** ultérieur. Couche risque optionnelle : Frankfurter / GDELT /
 Open-Meteo / World Bank. Pas de base vectorielle / pas de MCP #1.
 

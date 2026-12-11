@@ -26,7 +26,7 @@ This is where the **reasoning-control** skills are learned on top of #2/#3:
   code; the LLM plans and explains, it does not compute the numbers.
 
 ## Bounded context
-**Procurement.** It *plans and recommends* a purchase order; it does **not** submit the PO, pay, or
+**Procurement.** It *plans and recommends* a purchase order; it does **not** confirm the PO, pay, or
 negotiate with suppliers (that is multi-agent, later). Recommend-only, read-only.
 
 ## Ubiquitous language
@@ -45,7 +45,7 @@ negotiate with suppliers (that is multi-agent, later). Recommend-only, read-only
 
 ## The data & tools (proposed, to confirm in review)
 - **Procurement source = structured fixtures** (a stand-in for an ERP / procurement system, as #3's
-  fixtures stand in for a Policy Admin System; the roadmap's ERP is ERPNext): `suppliers.json`
+  fixtures stand in for a Policy Admin System; the roadmap's ERP is Odoo): `suppliers.json`
   (per SKU: supplier, unit price, currency, MOQ, lead-time days, tier), `inventory.json` (per SKU:
   on-hand, reorder point, safety stock).
 - The agent executes **deterministic procurement tools**: `get_suppliers(sku)`,
@@ -60,6 +60,12 @@ negotiate with suppliers (that is multi-agent, later). Recommend-only, read-only
 - **Phase 2 (Execute) actuator:** `pay_supplier(po)` via **Stripe test mode** (a test PaymentIntent,
   later Connect payout) for an **approved** PO. Test-mode only, deny-by-default, idempotency key =
   PO id, amount cap, paid amount = the **computed landed cost** (never model-chosen).
+
+> **Decision update (Odoo + Authentik).** Phase-2 Execute is now the **real procurement write: create a
+> Purchase Order in Odoo (draft), which a human confirms** (Odoo's draft -> purchase = approval = SoD);
+> the agent is an **Authentik-governed Odoo service account** (create-only, cannot confirm). The Stripe
+> test-mode references in this brief are an **optional** later settlement, not the primary Phase-2. The
+> authoritative design is architecture AD7/AD8/AD13/AD14.
 
 ## Capability -> event
 `plan_procurement_order` -> `ProcurementOrderPlanned` (a grounded PO recommendation for human
@@ -105,8 +111,8 @@ supplier. **Phase 2 (Execute):** human approves the PO -> **pay the supplier in 
 FinOps comparison, automatic replanning, the fuller eval set.
 
 ## Consumes (platform)
-LiteLLM gateway (Claude tiers, EU; `tier-premium` default) · Langfuse · shared-infra · **ERPNext**
-(Buying module) as the **live procurement source** and the **Phase-2 PO write** (fixtures stay the
+LiteLLM gateway (Claude tiers, EU; `tier-premium` default) · Langfuse · shared-infra · **Odoo**
+(Purchasing) as the **live procurement source** and the **Phase-2 PO write** (fixtures stay the
 offline gate) · **Authentik** (IdP) governing **human + agent identity** (SSO + an agent service
 account, SoD) · Stripe (test mode) as an **optional** later settlement actuator. Frankfurter / GDELT /
 Open-Meteo / World Bank for the optional risk layer. No #1 MCP dependency (its tools are

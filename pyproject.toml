@@ -42,3 +42,5 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]
+markers = ["online: hits a live ERPNext; opt-in, skipped by default"]
+addopts = "-m 'not online'"

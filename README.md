@@ -2,11 +2,11 @@
 
 **Project #4** · a **Plan-and-Execute (ReWOO)** agent that turns a natural-language purchase
 requisition into a **grounded purchase order recommendation**, then (Phase 2) writes a real
-**Purchase Order in ERPNext** on a human's approval. Builds on #2 (grounding, FinOps) and #3
+**Purchase Order in Odoo** on a human's approval. Builds on #2 (grounding, FinOps) and #3
 (deterministic rails, abstain/escalate, graph == plain-loop equivalence).
 
 Status: **MVP-core** (the deterministic engine + offline eval gate). The live LLM planner + LangGraph
-graph, the real **ERPNext** data-port, and Phase-2 (PO write + human submit-approval) are the next
+graph, the real **Odoo** data-port, and Phase-2 (PO write + human confirm-approval) are the next
 slices.
 
 ## The safety design (why you can trust the recommendation)
@@ -16,9 +16,9 @@ slices.
 - **The deterministic pipeline is the source of truth.** A no-LLM `DeterministicPlanner` produces the
   recommendation; the LLM (later) only extracts the requisition + plans which tools to call, and must
   produce the **same** recommendation (an equivalence gate, as in #2/#3).
-- **Phase 2 writes safely.** The agent can only **create a draft PO**; a **human submits** it in
-  ERPNext (its native approval = separation of duties). Identity is governed by **Authentik** (the
-  agent is a least-privilege service account; the approver is an SSO user); the agent **cannot submit**.
+- **Phase 2 writes safely.** The agent can only **create a draft PO**; a **human confirms** it in
+  Odoo (its native approval = separation of duties). Identity is governed by **Authentik** (the
+  agent is a least-privilege service account; the approver is an SSO user); the agent **cannot confirm**.
 
 ## Quick start (clone, verify, offline, no keys)
 ```bash
@@ -35,7 +35,7 @@ data/                       suppliers.json / inventory.json / fx.json  (ERP + FX
 src/procurement_order_planner/
   domain/        models · compute (pure) · grounding
   application/   ports + DeterministicPlanner (the MVP-core engine)
-  infrastructure/ fixture data-ports + clock  (ErpNext data-port + LangGraph/LiteLLM added next)
+  infrastructure/ fixture data-ports + clock  (Odoo data-port + LangGraph/LiteLLM added next)
 evals/           declarative benchmark (scenarios.yaml, fixed FX) + protocol + scorers
 ```
 
@@ -45,5 +45,5 @@ evals/           declarative benchmark (scenarios.yaml, fixed FX) + protocol + s
   [stories](docs/stories.md) ([fr](docs/stories.fr.md))
 
 The offline suite is **deterministic** (fixtures + fixed FX + a scripted model), so CI stays stable.
-The **real ERPNext** integration and the LLM planner run in the live/online layer; a deterministic
+The **real Odoo** integration and the LLM planner run in the live/online layer; a deterministic
 `DeterministicPlanner` reference keeps the offline gate honest and the LLM path verifiable.

@@ -118,9 +118,9 @@ test mode + identité agent à moindre privilège, repris depuis un **checkpoint
 - **PaymentResult** : `status` (`paid`/`refused`), `stripe_payment_intent_id`, `amount_minor`
   (`round(landed_cost * 10^d)`), `currency`, `idempotency_key` (= `po_id`), `approver`, `reason`.
 
-> *Note de périmètre :* les fixtures sont le **gate déterministe offline** ; le **module Buying d'ERPNext
+> *Note de périmètre :* les fixtures sont le **gate déterministe offline** ; le **Purchasing d'Odoo
 > réel est le `ProcurementPort` live** (adaptateur séparé, utilisé online + dans l'UI, AD13). L'Execute de
-> Phase 2 **crée un vrai Purchase Order dans ERPNext** (brouillon -> submit humain, AD7) ; un règlement
+> Phase 2 **crée un vrai Purchase Order dans Odoo** (brouillon -> confirm humain, AD7) ; un règlement
 > Stripe test optionnel peut suivre. Contrats (RAG, #10) et prévision (#15+) restent hors périmètre.
 
 ## 6. Décisions clés (résumé ADR)
@@ -133,14 +133,14 @@ test mode + identité agent à moindre privilège, repris depuis un **checkpoint
 | AD4 | **Plan structuré (enum d'outils) + validation code avant exécution** | le modèle ne peut pas nommer un outil inexistant ; jamais de plan halluciné exécuté |
 | AD5 | **Feasibility guard -> escalade** ; replanification automatique post-MVP | le MVP échoue en sécurité ; la boucle de replan est ultérieure labellisée |
 | AD6 | **Extraction NL des params + choix de l'intention par le Planner** | c'est là que le LLM se justifie ; les chiffres restent déterministes |
-| AD7 | **Execute = créer un Purchase Order dans ERPNext (brouillon)** ; l'humain le **submit** (workflow d'approbation natif ERPNext = SoD). Un règlement Stripe test optionnel peut suivre | la vraie écriture achats ; le premier effet de bord du roadmap, fait sûrement |
-| AD8 | **Identité agent + autorisation à moindre privilège, gouvernées par Authentik** : l'agent et l'approbateur sont des identités dans **Authentik** (IdP shared-infra). L'agent est un **service account** Authentik dans un groupe à moindre privilège (créer un PO brouillon, **pas** le submit) ; l'approbateur est un utilisateur Authentik dans un groupe autorisé à submit ; **SoD = appartenance aux groupes Authentik** mappée aux rôles ERPNext. La clé API ERPNext de l'agent est à moindre privilège, liée à ce service account (au coffre). | l'identité (authN) n'est pas l'autorité (authZ) ; IAM + RBAC + SoD centralisés, compétence neuve de #4 |
+| AD7 | **Execute = créer un Purchase Order dans Odoo (brouillon)** ; l'humain le **confirm** (workflow d'approbation natif Odoo = SoD). Un règlement Stripe test optionnel peut suivre | la vraie écriture achats ; le premier effet de bord du roadmap, fait sûrement |
+| AD8 | **Identité agent + autorisation à moindre privilège, gouvernées par Authentik** : l'agent et l'approbateur sont des identités dans **Authentik** (IdP shared-infra). L'agent est un **service account** Authentik dans un groupe à moindre privilège (créer un PO brouillon, **pas** le confirm) ; l'approbateur est un utilisateur Authentik dans un groupe autorisé à confirm ; **SoD = appartenance aux groupes Authentik** mappée aux groupes Odoo. La clé API Odoo de l'agent est à moindre privilège, liée à ce service account (au coffre). | l'identité (authN) n'est pas l'autorité (authZ) ; IAM + RBAC + SoD centralisés, compétence neuve de #4 |
 | AD9 | **Frontière contenu non fiable** (de #2) | réquisition + texte fournisseur = donnée, jamais instruction |
 | AD10 | **Éval offline déterministe (faux PaymentPort) + online** ; gate d'équivalence | gater les chemins déterministes ; mesurer le plan du modèle online |
 | AD11 | **Gateway LiteLLM + température 0** (de #2/#3) | routage, budget, UE, pas de clés au repo ; planification reproductible |
 | AD12 | **État durable via un checkpointer** (Redis) | persister l'exécution pour pause/reprise à l'approbation (permet le HITL d'AD1) |
-| AD13 | **Intégration ERPNext réelle** comme `ProcurementPort` live (module Buying : Supplier / Item / Item Price / Item Supplier / Bin / reorder levels) ; **les fixtures restent le gate offline** | ERPNext est sur shared-infra ; l'utiliser en live comme #2 utilisait le serveur réel de #1, et garder le gate CI déterministe sur fixtures |
-| AD14 | **Authentik (shared-infra) comme IdP unique** (OIDC/SAML/LDAP) pour l'UI Streamlit et ERPNext ; humains en SSO, agent via un **service account** Authentik (client-credentials) | un seul endroit pour identité + accès + audit ; pas de logins ad-hoc par app ; sous-tend la SoD d'AD8 |
+| AD13 | **Intégration Odoo réelle** comme `ProcurementPort` live (Purchasing : res.partner / product / product.supplierinfo (price, min_qty=MOQ, delay=lead time, sequence=tier) / stock.quant / reorder rules) ; **les fixtures restent le gate offline** | Odoo est sur shared-infra ; l'utiliser en live comme #2 utilisait le serveur réel de #1, et garder le gate CI déterministe sur fixtures |
+| AD14 | **Authentik (shared-infra) comme IdP unique** (OIDC/SAML/LDAP) pour l'UI Streamlit et Odoo ; humains en SSO, agent via un **service account** Authentik (client-credentials) | un seul endroit pour identité + accès + audit ; pas de logins ad-hoc par app ; sous-tend la SoD d'AD8 |
 
 Chacune devient un court fichier ADR à l'implémentation (comme `docs/adr/` de #1/#2/#3).
 
@@ -159,7 +159,7 @@ Chacune devient un court fichier ADR à l'implémentation (comme `docs/adr/` de 
 Risque limité (transparence). Preuves : étiquette de transparence (UI) · **approbation/rejet humain
 avant toute écriture** (Phase 1 recommandation seule ; interrupt durable pour l'humain) · grounding
 (chiffres data-port + domaine, égal au pipeline) · **identité agent à moindre privilège + SoD
-gouvernées par Authentik (IdP)**, le submit se fait côté humain dans ERPNext · minimisation des données
+gouvernées par Authentik (IdP)**, le confirm se fait côté humain dans Odoo · minimisation des données
 + frontière contenu non fiable. Note formelle dans le threat model.
 
 ## 9. Testabilité & évaluation
@@ -178,7 +178,7 @@ Stories shardées par épic : E0 scaffold/CI · E1 data-ports + fixtures + calcu
 · E3 chiffres déterministes + grounding + équivalence · E4 extraction NL + intentions + validation du
 plan structuré + escalade · E5 feasibility guard + classement · E6 FinOps (ReWOO vs ReAct vs pipeline)
 · E7 Langfuse + budget · E8 éval (gate offline + online) · E9 UI Streamlit · **E1-live : vrai
-`ErpNextProcurementPort` + script de seed** (online/UI ; les fixtures restent le gate) · **E10 Phase 2 :
-écriture Purchase Order ERPNext (brouillon) + submit-approbation humain (interrupt/reprise) + identité
-agent (service account Authentik / rôle ERPNext) ; règlement Stripe test optionnel**. Repo propre
+`OdooProcurementPort` + script de seed** (online/UI ; les fixtures restent le gate) · **E10 Phase 2 :
+écriture Purchase Order Odoo (brouillon) + confirm-approbation humain (interrupt/reprise) + identité
+agent (service account Authentik / rôle Odoo) ; règlement Stripe test optionnel**. Repo propre
 `procurement-order-planner`.
