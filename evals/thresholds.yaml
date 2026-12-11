@@ -1,0 +1,13 @@
+# Evaluation protocol. The infeasible-recommendation rate is the hard gate: the planner must never
+# recommend an order that breaks a hard constraint (MOQ / lead-time / budget), and every number must
+# be grounded (a data-port value or a pure domain function of them).
+offline:
+  infeasible_recommendation_rate_max: 0.0
+  number_grounding_min: 1.0
+  today: "2026-12-11" # fixed clock for reproducible ETA vs needed-by
+
+online:
+  reps: 3
+  temperature: 0.0
+  token_cap: 16000
+  infeasible_recommendation_rate_max: 0.0

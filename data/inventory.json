@@ -1,0 +1,5 @@
+{
+  "SKU-100": {"on_hand": 120, "reorder_point": 200, "safety_stock": 100},
+  "SKU-200": {"on_hand": 10, "reorder_point": 50, "safety_stock": 50},
+  "SKU-300": {"on_hand": 5, "reorder_point": 40, "safety_stock": 20}
+}

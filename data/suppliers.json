@@ -1,0 +1,14 @@
+{
+  "SKU-100": [
+    {"supplier": "Acme", "unit_price": 10.0, "currency": "EUR", "moq": 100, "lead_time_days": 10, "tier": 1},
+    {"supplier": "Globex", "unit_price": 9.5, "currency": "EUR", "moq": 500, "lead_time_days": 20, "tier": 2},
+    {"supplier": "Initech", "unit_price": 10.0, "currency": "EUR", "moq": 100, "lead_time_days": 12, "tier": 2}
+  ],
+  "SKU-200": [
+    {"supplier": "USCorp", "unit_price": 11.0, "currency": "USD", "moq": 100, "lead_time_days": 15, "tier": 1},
+    {"supplier": "EuroCorp", "unit_price": 10.5, "currency": "EUR", "moq": 100, "lead_time_days": 15, "tier": 2}
+  ],
+  "SKU-300": [
+    {"supplier": "SlowCo", "unit_price": 5.0, "currency": "EUR", "moq": 50, "lead_time_days": 40, "tier": 1}
+  ]
+}

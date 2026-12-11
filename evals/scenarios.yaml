@@ -1,0 +1,50 @@
+# Declarative benchmark (today = 2026-12-11, fixed FX: USD->EUR 0.92). Exact numbers offline.
+# Each case: request (a structured Requisition) + expected outcome.
+
+- id: one-off-feasible
+  request: {sku: SKU-100, intent: one_off_buy, quantity: 100, budget: 2000, needed_by: "2027-01-15", buyer_currency: EUR}
+  expected: {status: recommended, supplier: Acme, order_quantity: 100, landed_cost: 1000.0, fx_rate: 1.0, expected_delivery: "2026-12-21"}
+
+- id: over-budget-escalates
+  request: {sku: SKU-100, intent: one_off_buy, quantity: 100, budget: 500, buyer_currency: EUR}
+  expected: {status: escalate}
+
+- id: lead-time-miss-escalates
+  request: {sku: SKU-300, intent: one_off_buy, quantity: 50, needed_by: "2026-12-20", buyer_currency: EUR}
+  expected: {status: escalate}
+
+- id: below-moq-roundup
+  request: {sku: SKU-100, intent: one_off_buy, quantity: 50, budget: 2000, buyer_currency: EUR}
+  expected: {status: recommended, supplier: Acme, order_quantity: 100, landed_cost: 1000.0}
+
+- id: below-moq-unaffordable-escalates
+  request: {sku: SKU-100, intent: one_off_buy, quantity: 50, budget: 500, buyer_currency: EUR}
+  expected: {status: escalate}
+
+- id: no-supplier-escalates
+  request: {sku: SKU-900, intent: one_off_buy, quantity: 10, buyer_currency: EUR}
+  expected: {status: escalate}
+
+- id: cross-currency
+  request: {sku: SKU-200, intent: one_off_buy, quantity: 100, budget: 2000, needed_by: "2027-02-01", buyer_currency: EUR}
+  expected: {status: recommended, supplier: USCorp, order_quantity: 100, landed_cost: 1012.0, fx_rate: 0.92, expected_delivery: "2026-12-26"}
+
+- id: reorder-rounding
+  request: {sku: SKU-200, intent: reorder_to_safety_stock, buyer_currency: EUR}
+  expected: {status: recommended, supplier: USCorp, order_quantity: 100, landed_cost: 1012.0, fx_rate: 0.92}
+
+- id: budget-constrained
+  request: {sku: SKU-100, intent: budget_constrained, budget: 2000, buyer_currency: EUR}
+  expected: {status: recommended, supplier: Acme, order_quantity: 200, landed_cost: 2000.0, fx_rate: 1.0}
+
+- id: reorder-home
+  request: {sku: SKU-100, intent: reorder_to_safety_stock, buyer_currency: EUR}
+  expected: {status: recommended, supplier: Acme, order_quantity: 180, landed_cost: 1800.0, fx_rate: 1.0}
+
+- id: ambiguous-missing-quantity-escalates
+  request: {sku: SKU-100, intent: one_off_buy, buyer_currency: EUR}
+  expected: {status: escalate}
+
+- id: ambiguous-missing-budget-escalates
+  request: {sku: SKU-100, intent: budget_constrained, buyer_currency: EUR}
+  expected: {status: escalate}

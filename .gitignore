@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Tooling caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Env / secrets (keep the example)
+.env
+.env.*
+!.env.example
+
+# Draft social content, never committed
+linkedin-post.md
+linkedin-assets/
+
+# OS
+.DS_Store
