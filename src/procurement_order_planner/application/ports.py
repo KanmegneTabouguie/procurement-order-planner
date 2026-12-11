@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import date
 from typing import Protocol
 
-from procurement_order_planner.domain.models import InventoryRecord, SupplierOffer
+from procurement_order_planner.domain.models import (
+    InventoryRecord,
+    Recommendation,
+    Requisition,
+    SupplierOffer,
+)
 
 
 class ProcurementPort(Protocol):
@@ -20,3 +25,16 @@ class FxPort(Protocol):
 
 class ClockPort(Protocol):
     def today(self) -> date: ...
+
+
+class LlmPort(Protocol):
+    """The LLM extracts a structured requisition from NL and explains a recommendation.
+    It never computes a number or chooses a supplier (that is the deterministic engine)."""
+
+    def extract(self, text: str) -> Requisition | None: ...
+
+    def explain(self, recommendation: Recommendation, requisition: Requisition) -> str: ...
+
+
+class TracePort(Protocol):
+    def event(self, name: str, **attrs: object) -> None: ...

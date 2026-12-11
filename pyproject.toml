@@ -5,7 +5,13 @@ description = "Procurement order planner: a Plan-and-Execute (ReWOO) agent recom
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2,<3",
+    "langgraph>=0.2",
+    "litellm>=1.0",
 ]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.34"]
+trace = ["langfuse>=2.0"]
 
 [dependency-groups]
 dev = [
@@ -36,7 +42,7 @@ packages = ["procurement_order_planner"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["yaml"]
+module = ["yaml", "langgraph.*", "litellm", "litellm.*", "langfuse", "langfuse.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
