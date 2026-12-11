@@ -29,6 +29,21 @@ Full view: [docs/architecture.md](docs/architecture.md). Regenerate the diagram:
   Odoo (its native approval = separation of duties). Identity is governed by **Authentik** (the
   agent is a least-privilege service account; the approver is an SSO user); the agent **cannot confirm**.
 
+## Proof (real runs)
+
+The live app against a real Odoo: a natural-language requisition becomes a grounded recommendation
+(numbers from the engine, not the model):
+
+![Streamlit: NL requisition -> grounded recommendation](blog/public/proof/streamlit.png)
+
+Validated end-to-end, with the honest FinOps finding (a no-LLM pipeline gives the same recommendation;
+ReWOO is cheaper and safer than ReAct) and the Phase-2 write (the agent creates an idempotent draft PO
+under its own least-privilege identity):
+
+![Real output: tests, live end-to-end, Phase-2 draft PO, FinOps](blog/public/proof/terminal.png)
+
+![Metrics: 0 infeasible, 100% number-grounding, agent == no-LLM pipeline, ReWOO 222 vs ReAct 484 tokens](blog/public/proof/metrics-card.png)
+
 ## Quick start (clone, verify, offline, no keys)
 ```bash
 git clone <this-repo> procurement-order-planner
