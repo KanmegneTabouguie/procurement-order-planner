@@ -5,9 +5,18 @@ requisition into a **grounded purchase order recommendation**, then (Phase 2) wr
 **Purchase Order in Odoo** on a human's approval. Builds on #2 (grounding, FinOps) and #3
 (deterministic rails, abstain/escalate, graph == plain-loop equivalence).
 
-Status: **MVP-core** (the deterministic engine + offline eval gate). The live LLM planner + LangGraph
-graph, the real **Odoo** data-port, and Phase-2 (PO write + human confirm-approval) are the next
-slices.
+Status: **MVP-core + live (LiteLLM + LangGraph) + Odoo integration + Phase-2 (draft PO write)**,
+validated **end-to-end against a live Odoo 17 + LiteLLM gateway** under the agent's own least-privilege
+identity. The offline gates stay deterministic (fixtures + fixed FX).
+
+## System design
+
+![procurement-order-planner system design](docs/architecture.png)
+
+**Hexagonal**: the domain (compute + grounding) and the `DeterministicPlanner` engine are pure; the
+LLM (LiteLLM), LangGraph, the Odoo data-port + PO write, Langfuse and the fixtures are **adapters**.
+Full view: [docs/architecture.md](docs/architecture.md). Regenerate the diagram:
+`uv run --with diagrams python docs/architecture_diagram.py` (needs graphviz `dot`).
 
 ## The safety design (why you can trust the recommendation)
 - **No invented number, no infeasible order.** Every number is a **data-port value or a pure domain
