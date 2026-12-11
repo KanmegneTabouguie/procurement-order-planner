@@ -48,6 +48,7 @@ class Provenance(BaseModel):
 class Recommendation(BaseModel):
     status: RecommendationStatus
     po_id: str | None = None
+    sku: str | None = None
     supplier: str | None = None
     order_quantity: int | None = None
     unit_price: float | None = None
@@ -79,4 +80,17 @@ class PaymentResult(BaseModel):
     idempotency_key: str | None = None
     stripe_payment_intent_id: str | None = None
     approver: str | None = None
+    reason: str | None = None
+
+
+class PurchaseOrderResult(BaseModel):
+    """Phase-2 outcome: the agent created a DRAFT Purchase Order in Odoo (a human confirms it there)."""
+
+    status: Literal["created", "refused"]
+    po_id: str
+    po_ref: str | None = None  # the Odoo purchase.order reference
+    supplier: str | None = None
+    amount: float | None = None
+    currency: str | None = None
+    created_by: str | None = None  # the agent's own (least-privilege) identity
     reason: str | None = None

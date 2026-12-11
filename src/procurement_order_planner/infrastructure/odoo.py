@@ -21,11 +21,17 @@ from __future__ import annotations
 import xmlrpc.client
 from typing import Any, Protocol
 
-from procurement_order_planner.domain.models import InventoryRecord, SupplierOffer
+from procurement_order_planner.domain.models import InventoryRecord, Recommendation, SupplierOffer
 
 
 class OdooTransport(Protocol):
     def search_read(self, model: str, domain: list[Any], fields: list[str]) -> list[dict[str, Any]]: ...
+
+
+class OdooWriteTransport(Protocol):
+    def search_ids(self, model: str, domain: list[Any]) -> list[int]: ...
+
+    def create(self, model: str, values: dict[str, Any]) -> int: ...
 
 
 class OdooClient:
@@ -45,6 +51,14 @@ class OdooClient:
             self._db, self._uid, self._password, model, "search_read", [domain], {"fields": fields}
         )
         return list(result)
+
+    def search_ids(self, model: str, domain: list[Any]) -> list[int]:
+        result: Any = self._models.execute_kw(self._db, self._uid, self._password, model, "search", [domain])
+        return [int(i) for i in result]
+
+    def create(self, model: str, values: dict[str, Any]) -> int:
+        result: Any = self._models.execute_kw(self._db, self._uid, self._password, model, "create", [values])
+        return int(result)
 
 
 def _m2o_name(value: Any) -> str:
@@ -106,3 +120,39 @@ class OdooProcurementPort:
             reorder_point=reorder_point,
             safety_stock=safety,
         )
+
+
+class OdooPurchaseOrderPort:
+    """Phase-2 write port: create a DRAFT purchase.order in Odoo (a human confirms it there).
+
+    Idempotent by `origin = po_id` (a retry of the same PO finds the existing one). The agent uses its
+    own least-privilege identity; it can create a draft but not confirm (Odoo RBAC enforces that).
+    """
+
+    def __init__(self, transport: OdooWriteTransport) -> None:
+        self._t = transport
+
+    def find_po(self, po_id: str) -> str | None:
+        ids = self._t.search_ids("purchase.order", [["origin", "=", po_id]])
+        return str(ids[0]) if ids else None
+
+    def create_draft_po(self, recommendation: Recommendation, created_by: str) -> str:
+        rec = recommendation
+        partners = self._t.search_ids("res.partner", [["name", "=", rec.supplier]])
+        products = self._t.search_ids("product.product", [["default_code", "=", rec.sku]])
+        if not partners or not products:
+            raise LookupError(f"Odoo partner/product not found for {rec.supplier}/{rec.sku}")
+        po_id = self._t.create(
+            "purchase.order",
+            {
+                "partner_id": partners[0],
+                "origin": rec.po_id,
+                "order_line": [[0, 0, {
+                    "product_id": products[0],
+                    "product_qty": rec.order_quantity,
+                    "price_unit": rec.unit_price,
+                }]],
+            },
+        )
+        return str(po_id)
+

@@ -38,3 +38,11 @@ class LlmPort(Protocol):
 
 class TracePort(Protocol):
     def event(self, name: str, **attrs: object) -> None: ...
+
+
+class PurchaseOrderPort(Protocol):
+    """Phase-2 write port (Odoo). The agent creates a DRAFT PO only; a human confirms it in Odoo."""
+
+    def find_po(self, po_id: str) -> str | None: ...  # existing PO ref for this po_id (idempotency)
+
+    def create_draft_po(self, recommendation: Recommendation, created_by: str) -> str: ...

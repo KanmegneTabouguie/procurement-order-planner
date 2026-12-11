@@ -122,6 +122,7 @@ class DeterministicPlanner:
         return Recommendation(
             status="recommended",
             po_id=f"PO-{req.sku}-{offer.supplier}-{best.order_quantity}",
+            sku=req.sku,
             supplier=offer.supplier,
             order_quantity=best.order_quantity,
             unit_price=offer.unit_price,
