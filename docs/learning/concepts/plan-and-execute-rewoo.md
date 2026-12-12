@@ -36,6 +36,13 @@ Only in `extract` (natural-language parameter extraction + intent selection, `AD
 (explanation). The numbers and the decision never come from the model, which is the point of
 [deterministic-grounding-and-feasibility](deterministic-grounding-and-feasibility.md).
 
+## This is a workflow, on purpose
+
+Plan-and-Execute here is a **workflow**, not an agent: the model does not decide the path, code does
+(`DeterministicPlanner`). An agent would let the model loop and choose tools (ReAct-style); we proved
+that buys only tokens. The canonical workflow-vs-agent lesson (and why LangGraph, not LangChain) lives
+in #2: [workflow-vs-agent](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
+
 ## Where to look
 `infrastructure/graph.py` (the extract -> decide -> solve orchestration), `application/planner.py`
 (`DeterministicPlanner`, the decide step), `bench/measure_tokens.py` + `bench/TOKENS.md`.

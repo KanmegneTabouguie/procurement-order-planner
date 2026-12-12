@@ -28,3 +28,6 @@ from its **authority** (authZ).
   [stories](../stories.md) ([fr](../stories.fr.md)).
 - Framework choice rationale: #2 `docs/learning/concepts/framework-selection.md` (the rubric this
   project follows; #4 adds LangGraph only because Phase-2 HITL needs a durable interrupt/checkpoint).
+- Workflow vs Agent (and why LangGraph, not LangChain): the canonical cross-project lesson lives in #2,
+  [docs/learning/concepts/workflow-vs-agent.md](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md)
+  (#4's ReWOO is a workflow: code decides, the model plans once + explains).
