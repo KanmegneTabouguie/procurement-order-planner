@@ -44,9 +44,23 @@ l'ai aussi mesuré en tokens (ReWOO = planifier une fois, ReAct = raisonner à c
 
 ![Métriques : 0 reco infaisable, 100 % number-grounding, reco agent == pipeline sans LLM, ReWOO 222 tokens vs ReAct 484 vs pipeline 0](/procurement-order-planner/proof/metrics-card.png)
 
-Donc le LLM sert à **comprendre le langage naturel** et à **expliquer** — pas à décider. Et **ReWOO**
+Donc le LLM sert à **comprendre le langage naturel** et à **expliquer**, pas à décider. Et **ReWOO**
 (222 tokens, 2 appels) est à la fois **moins cher et plus sûr** que **ReAct** (484 tokens, 3 appels),
 qui laisserait le modèle choisir.
+
+## « Agent » ou workflow ?
+
+<div class="card">
+
+Un détail de vocabulaire qui a son importance : je dis « agent », mais techniquement c'est un
+**workflow**, pas un agent autonome. Le critère : qui décide de l'étape suivante, le code ou le
+modèle ? Ici, le **code** (le moteur déterministe). ReWOO est un *pattern d'agent*, mais le modèle ne
+pilote pas le flux : il planifie une fois et explique. La gate d'équivalence (reco agent == pipeline
+sans LLM) en est la preuve. Un agent vraiment autonome ne deviendrait utile que si le chemin était
+imprévisible (par exemple un replan automatique), ce que je garde pour plus tard. Distinction
+détaillée [ici](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
+
+</div>
 
 ## Dès qu'un agent agit, il lui faut sa propre identité
 

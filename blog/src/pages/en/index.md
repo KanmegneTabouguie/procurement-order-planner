@@ -48,6 +48,20 @@ So the LLM is there to **understand natural language** and to **explain**, not t
 (222 tokens, 2 calls) is both **cheaper and safer** than **ReAct** (484 tokens, 3 calls), which would
 let the model choose.
 
+## "Agent" or workflow?
+
+<div class="card">
+
+A vocabulary detail that matters: I say "agent", but technically this is a **workflow**, not an
+autonomous agent. The test: who decides the next step, the code or the model? Here, the **code** (the
+deterministic engine). ReWOO is an *agent pattern*, but the model does not drive the flow: it plans
+once and explains. The equivalence gate (agent reco == no-LLM pipeline) is the proof. A truly
+autonomous agent would only earn its place if the path were unpredictable (for example automatic
+replanning), which I keep for later. The distinction, written up
+[here](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
+
+</div>
+
 ## The moment an agent acts, it needs its own identity
 
 This is the roadmap's first project with a **real write action**: creating a purchase order in Odoo.
